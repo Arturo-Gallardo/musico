@@ -1,0 +1,10 @@
+Meta Steel Guitar by Meta Creative Audio, from the Meta Open Sound collection.
+License: CC0 1.0 Universal
+https://creativecommons.org/publicdomain/zero/1.0/
+https://github.com/facebookincubator/Meta-open-sound/tree/main/systems/instruments/meta-steel-guitar
+
+The MP3s use the hard-picked layer (Vel03) for all six strings, from open
+through fret 12. Filenames use physical string number (1 = high E) and fret.
+Note Finder uses the B-string clips from frets 1 through 12 (C4 through B4).
+As in the source SFZ, low E fret 7 raises the fret 6 recording by one semitone.
+The clips were trimmed, level-adjusted, faded, and converted to mono MP3.
