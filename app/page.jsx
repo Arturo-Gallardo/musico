@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { noteName, pickNote } from "./notes.mjs";
+import { noteName, pickNote, pitchName } from "./notes.mjs";
 import { noteFinderGuitarSample } from "./guitar.mjs";
 import { Icon, PracticeShell } from "./practice-shell";
+import { usePracticeSettings } from "./use-practice-settings";
 
 const PRESETS = [2, 3, 5, 8];
 const NOTE_OPTIONS = [
@@ -17,17 +18,26 @@ const AUDIO_OPTIONS = [
   ["guitar", "Guitar"],
 ];
 
+const DEFAULT_SETTINGS = { seconds: 3, notePool: "all", audioMode: "off" };
+const SETTINGS_VALIDATORS = {
+  seconds: (value) => Number.isInteger(value) && value >= 1 && value <= 30,
+  notePool: (value) => NOTE_OPTIONS.some(([pool]) => pool === value),
+  audioMode: (value) => AUDIO_OPTIONS.some(([mode]) => mode === value),
+};
+
 export default function NoteFinder() {
-  const [note, setNote] = useState("E");
-  const [seconds, setSeconds] = useState(3);
-  const [notePool, setNotePool] = useState("all");
+  const [settings, updateSetting] = usePracticeSettings("notes", DEFAULT_SETTINGS, SETTINGS_VALIDATORS);
+  const { seconds, notePool } = settings;
+  const [currentNote, setNote] = useState(null);
   const [running, setRunning] = useState(false);
-  const [remaining, setRemaining] = useState(3000);
-  const [audioMode, setAudioMode] = useState("off");
+  const [timeLeft, setRemaining] = useState(null);
   const [audioMessage, setAudioMessage] = useState("");
   const deadline = useRef(0);
   const noteAudio = useRef(null);
   const duration = seconds * 1000;
+  const remaining = timeLeft ?? duration;
+  const note = currentNote ?? (notePool === "accidentals" ? pitchName(61).slice(0, -1) : "E");
+  const audioMode = audioMessage ? "off" : settings.audioMode;
   const progress = remaining / duration;
 
   function playNote(value, mode = audioMode) {
@@ -43,14 +53,13 @@ export default function NoteFinder() {
     }
     audio.play().catch((error) => {
       if (error.name === "AbortError" || audio.getAttribute("src") !== source) return;
-      setAudioMode("off");
       setAudioMessage("Couldn’t play the audio. Try selecting a sound again.");
     });
   }
 
   function changeAudioMode(mode) {
     setAudioMessage("");
-    setAudioMode(mode);
+    updateSetting("audioMode", mode);
     if (mode === "off") noteAudio.current?.pause();
     else playNote(note, mode);
   }
@@ -62,7 +71,7 @@ export default function NoteFinder() {
 
   function changeInterval(value) {
     const next = Math.min(30, Math.max(1, value));
-    setSeconds(next);
+    updateSetting("seconds", next);
     setRemaining(next * 1000);
     deadline.current = performance.now() + next * 1000;
   }
@@ -76,7 +85,7 @@ export default function NoteFinder() {
   }
 
   function changeNotePool(pool) {
-    setNotePool(pool);
+    updateSetting("notePool", pool);
     const isAccidental = note.length > 1;
     if ((pool === "naturals" && isAccidental) || (pool === "accidentals" && !isAccidental)) {
       nextNote(pool);

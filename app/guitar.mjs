@@ -1,6 +1,6 @@
 import { guitarNoteNumber } from "./notes.mjs";
 
-const OPEN_STRING_PITCHES = [64, 59, 55, 50, 45, 40];
+export const OPEN_STRING_PITCHES = [64, 59, 55, 50, 45, 40];
 
 export const INTERVAL_SEMITONES = Array.from({ length: 12 }, (_, index) => index + 1);
 

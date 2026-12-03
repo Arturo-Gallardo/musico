@@ -4,6 +4,7 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { guitarSample, INTERVAL_SEMITONES, pickInterval } from "../guitar.mjs";
 import { pitchName } from "../notes.mjs";
 import { Icon, PracticeShell } from "../practice-shell";
+import { usePracticeSettings } from "../use-practice-settings";
 
 const INTERVALS = [
   "Minor 2nd", "Major 2nd", "Minor 3rd", "Major 3rd",
@@ -24,6 +25,21 @@ const TIMING_OPTIONS = [
   { name: "answerLimit", label: "Answer timer", values: [0, 5, 10, 15, 30] },
 ];
 
+const DEFAULT_SETTINGS = {
+  level: "beginner",
+  customPool: LEVELS.beginner.pool,
+  noteLength: 2,
+  noteGap: 1,
+  answerLimit: 0,
+};
+const SETTINGS_VALIDATORS = {
+  level: (value) => typeof value === "string" && Object.hasOwn(LEVELS, value),
+  customPool: (value) => Array.isArray(value) &&
+    value.every((interval) => INTERVAL_SEMITONES.includes(interval)) &&
+    new Set(value).size === value.length,
+  ...Object.fromEntries(TIMING_OPTIONS.map(({ name, values }) => [name, (value) => values.includes(value)])),
+};
+
 export default function IntervalIdentifier() {
   const contextRef = useRef(null);
   const [round, setRound] = useState(null);
@@ -31,9 +47,8 @@ export default function IntervalIdentifier() {
   const [playing, setPlaying] = useState(false);
   const [heard, setHeard] = useState(false);
   const [audioError, setAudioError] = useState("");
-  const [level, setLevel] = useState("beginner");
-  const [customPool, setCustomPool] = useState(LEVELS.beginner.pool);
-  const [timing, setTiming] = useState({ noteLength: 2, noteGap: 1, answerLimit: 0 });
+  const [settings, updateSetting] = usePracticeSettings("intervals", DEFAULT_SETTINGS, SETTINGS_VALIDATORS);
+  const { level, customPool, ...timing } = settings;
   const [deadline, setDeadline] = useState(null);
   const [secondsLeft, setSecondsLeft] = useState(0);
   const difficulty = LEVELS[level];
@@ -111,19 +126,19 @@ export default function IntervalIdentifier() {
 
   function changeLevel(nextLevel) {
     if (nextLevel === level) return;
-    setLevel(nextLevel);
+    updateSetting("level", nextLevel);
     resetRound();
   }
 
   function toggleInterval(semitones) {
-    setCustomPool((current) => current.includes(semitones)
+    updateSetting("customPool", (current) => current.includes(semitones)
       ? current.filter((value) => value !== semitones)
       : [...current, semitones].sort((a, b) => a - b));
     resetRound();
   }
 
   function changeTiming(name, value) {
-    setTiming((current) => ({ ...current, [name]: value }));
+    updateSetting(name, value);
     if (name === "answerLimit" && answer === null) resetRound();
   }
 
